@@ -69,11 +69,15 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
 
       cmd when cmd in ["suggest", "s"] ->
         PendingCommands.store(sender_uuid, {:suggest_text, sender_name})
-        signal.send_message(sender_uuid, "What would you like to suggest? Send me a title, like \"Piranesi by Susanna Clarke\".")
+
+        signal.send_message(
+          sender_uuid,
+          "What would you like to suggest? Send me a title, like \"Piranesi by Susanna Clarke\"."
+        )
+
         :ok
 
-      cmd when cmd in ["start vote", "start poll", "close vote", "close poll",
-                       "results"] ->
+      cmd when cmd in ["start vote", "start poll", "close vote", "close poll", "results"] ->
         redirect_to_group(signal, sender_uuid)
         :ok
 
@@ -147,7 +151,12 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
   defp handle_suggestions(sender_uuid, club_number \\ nil) do
     with_club(sender_uuid, club_number, :suggestions, fn club ->
       suggestions = Suggestions.list_suggestions(club)
-      YonderbookClubs.Signal.impl().send_message(sender_uuid, Formatter.format_suggestions_list(suggestions))
+
+      YonderbookClubs.Signal.impl().send_message(
+        sender_uuid,
+        Formatter.format_suggestions_list(suggestions)
+      )
+
       :ok
     end)
   end
@@ -169,7 +178,14 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
     cond do
       Regex.match?(@schedule_with_author_regex, schedule_text) ->
         [_, title, author, time_label] = Regex.run(@schedule_with_author_regex, schedule_text)
-        save_reading(sender_uuid, club, String.trim(title), String.trim(author), String.trim(time_label))
+
+        save_reading(
+          sender_uuid,
+          club,
+          String.trim(title),
+          String.trim(author),
+          String.trim(time_label)
+        )
 
       Regex.match?(@schedule_without_author_regex, schedule_text) ->
         [_, title, time_label] = Regex.run(@schedule_without_author_regex, schedule_text)
@@ -178,7 +194,12 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
       true ->
         {title, author} = extract_title_author(schedule_text)
         PendingCommands.store(sender_uuid, {:dm_schedule_time, club.id, title, author})
-        signal.send_message(sender_uuid, "For when? Reply with the time (e.g., January, March\u2013April)!")
+
+        signal.send_message(
+          sender_uuid,
+          "For when? Reply with the time (e.g., January, March\u2013April)!"
+        )
+
         :ok
     end
   end
@@ -200,11 +221,19 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
       else
         case Readings.remove_reading(club, unschedule_text) do
           {:ok, reading} ->
-            signal.send_message(sender_uuid, "Got it! Removed #{reading.title} from the schedule.")
+            signal.send_message(
+              sender_uuid,
+              "Got it! Removed #{reading.title} from the schedule."
+            )
+
             :ok
 
           {:error, :not_found} ->
-            signal.send_message(sender_uuid, "Hmm, I couldn't find \"#{unschedule_text}\" on the schedule. Check the title and try again!")
+            signal.send_message(
+              sender_uuid,
+              "Hmm, I couldn't find \"#{unschedule_text}\" on the schedule. Check the title and try again!"
+            )
+
             :ok
         end
       end
@@ -220,7 +249,11 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         :ok
 
       {:error, :not_found} ->
-        signal.send_message(sender_uuid, "Hmm, I couldn't find \"#{title}\" on the schedule. Check the title and try again!")
+        signal.send_message(
+          sender_uuid,
+          "Hmm, I couldn't find \"#{title}\" on the schedule. Check the title and try again!"
+        )
+
         :ok
     end
   end
@@ -234,14 +267,23 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         :ok
 
       {:error, :limit_reached} ->
-        signal.send_message(sender_uuid, "The schedule is full (50 max)! Remove one first with /unschedule to make room.")
+        signal.send_message(
+          sender_uuid,
+          "The schedule is full (50 max)! Remove one first with /unschedule to make room."
+        )
+
         :ok
 
       {:error, changeset} ->
         Sentry.capture_message("Reading save failed",
           extra: %{sender_uuid: sender_uuid, title: title, changeset: inspect(changeset)}
         )
-        signal.send_message(sender_uuid, "Oops, something went wrong! Give it another try in a minute.")
+
+        signal.send_message(
+          sender_uuid,
+          "Oops, something went wrong! Give it another try in a minute."
+        )
+
         :ok
     end
   end
@@ -292,6 +334,7 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
           sender_uuid,
           "What would you like to suggest? Try something like: /suggest Piranesi by Susanna Clarke"
         )
+
         :ok
 
       String.length(text) > @max_input_length ->
@@ -299,6 +342,7 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
           sender_uuid,
           "That's a bit long! Try just the title and author."
         )
+
         :ok
 
       String.starts_with?(String.downcase(text), "ai:") ->
@@ -311,11 +355,25 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
 
       Regex.match?(@title_by_author_regex, text) ->
         [_, title, author] = Regex.run(@title_by_author_regex, text)
-        handle_title_author_suggestion(sender_uuid, sender_name, club, String.trim(title), String.trim(author))
+
+        handle_title_author_suggestion(
+          sender_uuid,
+          sender_name,
+          club,
+          String.trim(title),
+          String.trim(author)
+        )
 
       Regex.match?(@author_comma_title_regex, text) ->
         [_, author, title] = Regex.run(@author_comma_title_regex, text)
-        handle_title_author_suggestion(sender_uuid, sender_name, club, String.trim(title), String.trim(author))
+
+        handle_title_author_suggestion(
+          sender_uuid,
+          sender_name,
+          club,
+          String.trim(title),
+          String.trim(author)
+        )
 
       true ->
         handle_freetext_suggestion(sender_uuid, sender_name, club, text)
@@ -327,16 +385,22 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
 
     case search_freetext_with_fallback(text) do
       {:ok, book_data, alternatives} ->
-        PendingCommands.store(sender_uuid, {:book_confirm, sender_name, club.id, book_data, alternatives, text})
+        PendingCommands.store(
+          sender_uuid,
+          {:book_confirm, sender_name, club.id, book_data, alternatives, text}
+        )
+
         signal.send_message(sender_uuid, Formatter.format_book_confirm(book_data))
         :ok
 
       {:error, _reason} ->
         PendingCommands.store(sender_uuid, {:ai_confirm, sender_name, club.id, text})
+
         signal.send_message(
           sender_uuid,
           "I couldn't find that one. Want me to use AI to look it up? Reply yes or no."
         )
+
         :ok
     end
   end
@@ -348,14 +412,17 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
 
       {:error, _} ->
         collapsed = YonderbookClubs.Books.collapse_title(text)
-        if collapsed != text, do: search_and_check_relevance(collapsed), else: {:error, :not_found}
+
+        if collapsed != text,
+          do: search_and_check_relevance(collapsed),
+          else: {:error, :not_found}
     end
   end
 
   defp search_and_check_relevance(query) do
     case YonderbookClubs.Books.search_general_multi(query) do
       {:ok, book_data, alternatives} ->
-        if title_relevant?(query, book_data.title) do
+        if title_relevant?(query, book_data.title, book_data.author) do
           {:ok, book_data, alternatives}
         else
           promote_relevant_alternative(query, alternatives)
@@ -367,7 +434,7 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
   end
 
   defp promote_relevant_alternative(query, alternatives) do
-    case Enum.split_with(alternatives, fn alt -> title_relevant?(query, alt.title) end) do
+    case Enum.split_with(alternatives, fn alt -> title_relevant?(query, alt.title, alt.author) end) do
       {[match | rest_relevant], non_relevant} ->
         case YonderbookClubs.Books.resolve_preview(match) do
           {:ok, book_data} -> {:ok, book_data, rest_relevant ++ non_relevant}
@@ -379,13 +446,28 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
     end
   end
 
-  defp title_relevant?(_query, nil), do: false
-  defp title_relevant?(query, title) do
-    stop_words = ~w(the a an of and in on by for to is it)
-    query_words = query |> String.downcase() |> String.split(~r/\s+/) |> MapSet.new() |> MapSet.difference(MapSet.new(stop_words))
-    title_words = title |> String.downcase() |> String.split(~r/\s+/) |> MapSet.new() |> MapSet.difference(MapSet.new(stop_words))
-    overlap = MapSet.intersection(query_words, title_words) |> MapSet.size()
-    overlap > 0
+  @relevance_stop_words MapSet.new(~w(the a an of and in on by for to is it))
+
+  # A result is relevant when it accounts for more than half of the query's
+  # meaningful words, counting both title and author. A single shared word is
+  # not enough: "the moor witch" must not match "Sea Witch" by M. P. Ward.
+  defp title_relevant?(_query, nil, _author), do: false
+
+  defp title_relevant?(query, title, author) do
+    query_words = relevance_words(query)
+    result_words = MapSet.union(relevance_words(title), relevance_words(author || ""))
+    matched = query_words |> MapSet.intersection(result_words) |> MapSet.size()
+
+    matched > 0 and matched * 2 > MapSet.size(query_words)
+  end
+
+  defp relevance_words(text) do
+    text
+    |> String.downcase()
+    |> String.replace(~r/'s\b/u, "")
+    |> String.split(~r/[^\p{L}\p{N}]+/u, trim: true)
+    |> MapSet.new()
+    |> MapSet.difference(@relevance_stop_words)
   end
 
   defp isbn?(text) do
@@ -393,7 +475,14 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
     Regex.match?(~r/^(\d{10}|\d{9}X|\d{13})$/i, stripped)
   end
 
-  defp handle_ai_suggestion(sender_uuid, sender_name, club, text, rejected_titles \\ [], opts \\ []) do
+  defp handle_ai_suggestion(
+         sender_uuid,
+         sender_name,
+         club,
+         text,
+         rejected_titles \\ [],
+         opts \\ []
+       ) do
     signal = YonderbookClubs.Signal.impl()
 
     if Keyword.get(opts, :retry, false) do
@@ -405,7 +494,12 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
     case YonderbookClubs.Books.search_ai(text, rejected_titles) do
       {:ok, book_data} ->
         new_rejected = rejected_titles ++ [book_data.title]
-        PendingCommands.store(sender_uuid, {:book_confirm, sender_name, club.id, book_data, [], text, new_rejected})
+
+        PendingCommands.store(
+          sender_uuid,
+          {:book_confirm, sender_name, club.id, book_data, [], text, new_rejected}
+        )
+
         signal.send_message(sender_uuid, Formatter.format_book_confirm(book_data))
         :ok
 
@@ -414,10 +508,12 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
           extra: %{sender_uuid: sender_uuid, reason: inspect(reason)},
           tags: %{ai_error_type: to_string(tag), ai_error_detail: inspect(detail)}
         )
+
         signal.send_message(
           sender_uuid,
           "Something went wrong reaching the AI service. Give it another try in a minute!"
         )
+
         :ok
 
       {:error, reason} ->
@@ -432,10 +528,12 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
           extra: %{sender_uuid: sender_uuid, reason: inspect(reason)},
           tags: %{ai_error_type: error_type, ai_error_detail: error_detail}
         )
+
         signal.send_message(
           sender_uuid,
           "I still couldn't find that one. Try /suggest Title by Author instead!"
         )
+
         :ok
     end
   end
@@ -452,6 +550,7 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
           sender_uuid,
           "I couldn't find that ISBN. Double-check the number and try again!"
         )
+
         :ok
     end
   end
@@ -461,16 +560,25 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
 
     case YonderbookClubs.Books.search_multi(title, author) do
       {:ok, book_data, alternatives} ->
-        PendingCommands.store(sender_uuid, {:book_confirm, sender_name, club.id, book_data, alternatives, "#{title} by #{author}"})
+        PendingCommands.store(
+          sender_uuid,
+          {:book_confirm, sender_name, club.id, book_data, alternatives, "#{title} by #{author}"}
+        )
+
         signal.send_message(sender_uuid, Formatter.format_book_confirm(book_data))
         :ok
 
       {:error, _reason} ->
-        PendingCommands.store(sender_uuid, {:ai_confirm, sender_name, club.id, "#{title} by #{author}"})
+        PendingCommands.store(
+          sender_uuid,
+          {:ai_confirm, sender_name, club.id, "#{title} by #{author}"}
+        )
+
         signal.send_message(
           sender_uuid,
           "I couldn't find that one. Want me to use AI to look it up? Reply yes or no."
         )
+
         :ok
     end
   end
@@ -502,7 +610,12 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         Sentry.capture_message("Suggestion save failed",
           extra: %{sender_uuid: sender_uuid, changeset: inspect(changeset)}
         )
-        signal.send_message(sender_uuid, "Oops, something went wrong! Give it another try in a minute.")
+
+        signal.send_message(
+          sender_uuid,
+          "Oops, something went wrong! Give it another try in a minute."
+        )
+
         :ok
     end
   end
@@ -517,14 +630,23 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         fun.(club)
 
       {:error, :no_clubs} ->
-        signal.send_message(sender_uuid, "I'm not in any of your group chats yet! Add me to a group first, then you can start suggesting books.")
+        signal.send_message(
+          sender_uuid,
+          "I'm not in any of your group chats yet! Add me to a group first, then you can start suggesting books."
+        )
+
         :ok
 
       {:error, :signal_unavailable} ->
         Sentry.capture_message("Signal unavailable during club resolution",
           extra: %{sender_uuid: sender_uuid}
         )
-        signal.send_message(sender_uuid, "Oops, something went wrong! Give it another try in a minute.")
+
+        signal.send_message(
+          sender_uuid,
+          "Oops, something went wrong! Give it another try in a minute."
+        )
+
         :ok
 
       {:error, :multiple_clubs, clubs} ->
@@ -533,7 +655,11 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         :ok
 
       {:error, :invalid_club_number} ->
-        signal.send_message(sender_uuid, "That club number doesn't exist! Say /suggest to see the list.")
+        signal.send_message(
+          sender_uuid,
+          "That club number doesn't exist! Say /suggest to see the list."
+        )
+
         :ok
     end
   end
@@ -605,11 +731,30 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
       {:ok, {:ai_confirm, sender_name, club_id, original_text}} ->
         handle_ai_confirm(sender_uuid, sender_name, club_id, original_text, text, [])
 
-      {:ok, {:book_confirm, sender_name, club_id, book_data, alternatives, original_query, rejected}} ->
-        handle_book_confirm(sender_uuid, sender_name, club_id, book_data, alternatives, original_query, text, rejected)
+      {:ok,
+       {:book_confirm, sender_name, club_id, book_data, alternatives, original_query, rejected}} ->
+        handle_book_confirm(
+          sender_uuid,
+          sender_name,
+          club_id,
+          book_data,
+          alternatives,
+          original_query,
+          text,
+          rejected
+        )
 
       {:ok, {:book_confirm, sender_name, club_id, book_data, alternatives, original_query}} ->
-        handle_book_confirm(sender_uuid, sender_name, club_id, book_data, alternatives, original_query, text, nil)
+        handle_book_confirm(
+          sender_uuid,
+          sender_name,
+          club_id,
+          book_data,
+          alternatives,
+          original_query,
+          text,
+          nil
+        )
 
       {:ok, {:book_pick, sender_name, club_id, alternatives, original_query}} ->
         handle_book_pick(sender_uuid, sender_name, club_id, alternatives, original_query, text)
@@ -642,6 +787,7 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
           sender_uuid,
           "No worries! Try /suggest Title by Author instead."
         )
+
         :ok
 
       _ ->
@@ -651,7 +797,16 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
 
   @max_ai_retries 3
 
-  defp handle_book_confirm(sender_uuid, sender_name, club_id, book_data, alternatives, original_query, reply, rejected) do
+  defp handle_book_confirm(
+         sender_uuid,
+         sender_name,
+         club_id,
+         book_data,
+         alternatives,
+         original_query,
+         reply,
+         rejected
+       ) do
     signal = YonderbookClubs.Signal.impl()
 
     case String.downcase(String.trim(reply)) do
@@ -663,20 +818,40 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         case alternatives do
           [] when is_list(rejected) and length(rejected) < @max_ai_retries ->
             club = Clubs.get_club!(club_id)
-            handle_ai_suggestion(sender_uuid, sender_name, club, original_query, rejected, retry: true)
+
+            handle_ai_suggestion(sender_uuid, sender_name, club, original_query, rejected,
+              retry: true
+            )
 
           [] when is_list(rejected) ->
             PendingCommands.store(sender_uuid, {:suggest_text, sender_name})
-            signal.send_message(sender_uuid, "I'm stumped! Want to try again? Send me the title and author, like: Piranesi by Susanna Clarke")
+
+            signal.send_message(
+              sender_uuid,
+              "I'm stumped! Want to try again? Send me the title and author, like: Piranesi by Susanna Clarke"
+            )
+
             :ok
 
           [] ->
-            PendingCommands.store(sender_uuid, {:ai_confirm, sender_name, club_id, original_query, [book_data.title]})
-            signal.send_message(sender_uuid, "No other matches found. Want me to use AI to look it up? Reply yes or no.")
+            PendingCommands.store(
+              sender_uuid,
+              {:ai_confirm, sender_name, club_id, original_query, [book_data.title]}
+            )
+
+            signal.send_message(
+              sender_uuid,
+              "No other matches found. Want me to use AI to look it up? Reply yes or no."
+            )
+
             :ok
 
           alts ->
-            PendingCommands.store(sender_uuid, {:book_pick, sender_name, club_id, alts, original_query})
+            PendingCommands.store(
+              sender_uuid,
+              {:book_pick, sender_name, club_id, alts, original_query}
+            )
+
             signal.send_message(sender_uuid, Formatter.format_book_alternatives(alts))
             :ok
         end
@@ -700,32 +875,56 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
             save_suggestion(sender_uuid, sender_name, club, book_data)
 
           {:error, _} ->
-            signal.send_message(sender_uuid, "Something went wrong looking that up. Try /suggest again!")
+            signal.send_message(
+              sender_uuid,
+              "Something went wrong looking that up. Try /suggest again!"
+            )
+
             :ok
         end
 
       _ ->
         rejected = Enum.map(alternatives, & &1.title) |> Enum.reject(&is_nil/1)
-        PendingCommands.store(sender_uuid, {:ai_confirm, sender_name, club_id, original_query, rejected})
-        signal.send_message(sender_uuid, "None of those right? Want me to use AI to look it up? Reply yes or no.")
+
+        PendingCommands.store(
+          sender_uuid,
+          {:ai_confirm, sender_name, club_id, original_query, rejected}
+        )
+
+        signal.send_message(
+          sender_uuid,
+          "None of those right? Want me to use AI to look it up? Reply yes or no."
+        )
+
         :ok
     end
   end
 
   defp dispatch_pending(sender_uuid, :remove, n), do: handle_remove(sender_uuid, n)
   defp dispatch_pending(sender_uuid, :suggestions, n), do: handle_suggestions(sender_uuid, n)
-  defp dispatch_pending(sender_uuid, :schedule, n), do: handle_show_schedule_with_club(sender_uuid, n)
-  defp dispatch_pending(sender_uuid, {:suggest, name, text}, n), do: handle_suggest_with_club(sender_uuid, name, text, n)
+
+  defp dispatch_pending(sender_uuid, :schedule, n),
+    do: handle_show_schedule_with_club(sender_uuid, n)
+
+  defp dispatch_pending(sender_uuid, {:suggest, name, text}, n),
+    do: handle_suggest_with_club(sender_uuid, name, text, n)
+
   defp dispatch_pending(sender_uuid, {:dm_schedule, text}, n) do
     with_club(sender_uuid, n, {:dm_schedule, text}, fn club ->
       handle_schedule_for_club(sender_uuid, club, text)
     end)
   end
+
   defp dispatch_pending(sender_uuid, {:dm_unschedule, text}, n) do
     with_club(sender_uuid, n, {:dm_unschedule, text}, fn club ->
       if text == "" do
         PendingCommands.store(sender_uuid, {:dm_unschedule_title, club.id})
-        YonderbookClubs.Signal.impl().send_message(sender_uuid, "Which book? Reply with the title.")
+
+        YonderbookClubs.Signal.impl().send_message(
+          sender_uuid,
+          "Which book? Reply with the title."
+        )
+
         :ok
       else
         handle_unschedule_by_title(sender_uuid, club, text)
