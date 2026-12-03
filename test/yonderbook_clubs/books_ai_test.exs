@@ -53,7 +53,9 @@ defmodule YonderbookClubs.BooksAITest do
 
   defp gemini_success(request, title, author) do
     body = %{
-      "choices" => [%{"message" => %{"content" => Jason.encode!(%{"title" => title, "author" => author})}}]
+      "choices" => [
+        %{"message" => %{"content" => Jason.encode!(%{"title" => title, "author" => author})}}
+      ]
     }
 
     {request, Req.Response.new(status: 200, body: body)}
@@ -63,9 +65,10 @@ defmodule YonderbookClubs.BooksAITest do
 
   describe "search_ai/1 retries Anthropic transport errors" do
     test "retries on :closed" do
-      {adapter, counter} = counting_adapter(fn req ->
-        {req, %Req.TransportError{reason: :closed}}
-      end)
+      {adapter, counter} =
+        counting_adapter(fn req ->
+          {req, %Req.TransportError{reason: :closed}}
+        end)
 
       stub_anthropic(adapter)
       capture_log(fn -> Books.search_ai("some book") end)
@@ -75,9 +78,10 @@ defmodule YonderbookClubs.BooksAITest do
     end
 
     test "retries on :timeout" do
-      {adapter, counter} = counting_adapter(fn req ->
-        {req, %Req.TransportError{reason: :timeout}}
-      end)
+      {adapter, counter} =
+        counting_adapter(fn req ->
+          {req, %Req.TransportError{reason: :timeout}}
+        end)
 
       stub_anthropic(adapter)
       capture_log(fn -> Books.search_ai("some book") end)
@@ -87,9 +91,10 @@ defmodule YonderbookClubs.BooksAITest do
     end
 
     test "retries on :econnrefused" do
-      {adapter, counter} = counting_adapter(fn req ->
-        {req, %Req.TransportError{reason: :econnrefused}}
-      end)
+      {adapter, counter} =
+        counting_adapter(fn req ->
+          {req, %Req.TransportError{reason: :econnrefused}}
+        end)
 
       stub_anthropic(adapter)
       capture_log(fn -> Books.search_ai("some book") end)
@@ -99,9 +104,10 @@ defmodule YonderbookClubs.BooksAITest do
     end
 
     test "retries at most once (max_retries: 1) to keep wait time bounded" do
-      {adapter, counter} = counting_adapter(fn req ->
-        {req, %Req.TransportError{reason: :closed}}
-      end)
+      {adapter, counter} =
+        counting_adapter(fn req ->
+          {req, %Req.TransportError{reason: :closed}}
+        end)
 
       stub_anthropic(adapter)
       capture_log(fn -> Books.search_ai("some book") end)
@@ -154,9 +160,10 @@ defmodule YonderbookClubs.BooksAITest do
     test "tries Gemini when Anthropic fails with transport error" do
       stub_anthropic(fn req -> {req, %Req.TransportError{reason: :closed}} end)
 
-      {gemini_adapter, gemini_counter} = counting_adapter(fn req ->
-        gemini_success(req, "Piranesi", "Susanna Clarke")
-      end)
+      {gemini_adapter, gemini_counter} =
+        counting_adapter(fn req ->
+          gemini_success(req, "Piranesi", "Susanna Clarke")
+        end)
 
       stub_gemini(gemini_adapter)
 
@@ -176,9 +183,10 @@ defmodule YonderbookClubs.BooksAITest do
         {req, Req.Response.new(status: 500, body: %{"error" => "internal"})}
       end)
 
-      {gemini_adapter, gemini_counter} = counting_adapter(fn req ->
-        gemini_success(req, "Babel", "RF Kuang")
-      end)
+      {gemini_adapter, gemini_counter} =
+        counting_adapter(fn req ->
+          gemini_success(req, "Babel", "RF Kuang")
+        end)
 
       stub_gemini(gemini_adapter)
 
@@ -199,9 +207,10 @@ defmodule YonderbookClubs.BooksAITest do
         {req, Req.Response.new(status: 200, body: body)}
       end)
 
-      {gemini_adapter, gemini_counter} = counting_adapter(fn req ->
-        gemini_success(req, "Anything", "Anyone")
-      end)
+      {gemini_adapter, gemini_counter} =
+        counting_adapter(fn req ->
+          gemini_success(req, "Anything", "Anyone")
+        end)
 
       stub_gemini(gemini_adapter)
 
@@ -209,6 +218,7 @@ defmodule YonderbookClubs.BooksAITest do
 
       assert Agent.get(gemini_counter, & &1) == 0,
              "Gemini should not be called for :unrecognized errors"
+
       Agent.stop(gemini_counter)
     end
 
@@ -217,9 +227,10 @@ defmodule YonderbookClubs.BooksAITest do
         anthropic_success(req, "Piranesi", "Susanna Clarke")
       end)
 
-      {gemini_adapter, gemini_counter} = counting_adapter(fn req ->
-        gemini_success(req, "Anything", "Anyone")
-      end)
+      {gemini_adapter, gemini_counter} =
+        counting_adapter(fn req ->
+          gemini_success(req, "Anything", "Anyone")
+        end)
 
       stub_gemini(gemini_adapter)
 
@@ -231,6 +242,7 @@ defmodule YonderbookClubs.BooksAITest do
 
       assert Agent.get(gemini_counter, & &1) == 0,
              "Gemini should not be called when Anthropic succeeds"
+
       Agent.stop(gemini_counter)
     end
 
@@ -269,11 +281,14 @@ defmodule YonderbookClubs.BooksAITest do
 
   # --- Logging levels ---
 
+  # Anthropic failures log at error so they reach Sentry, even when the
+  # Gemini fallback then succeeds.
   describe "search_ai/1 logging levels" do
-    test "transport errors log at warning, not error" do
-      {adapter, counter} = counting_adapter(fn req ->
-        {req, %Req.TransportError{reason: :closed}}
-      end)
+    test "transport errors log at error" do
+      {adapter, counter} =
+        counting_adapter(fn req ->
+          {req, %Req.TransportError{reason: :closed}}
+        end)
 
       stub_anthropic(adapter)
 
@@ -281,33 +296,27 @@ defmodule YonderbookClubs.BooksAITest do
 
       Agent.stop(counter)
 
-      refute log =~ "[error]",
-             "Transport errors should not log at error level (triggers Sentry). Got: #{log}"
-
-      assert log =~ "[warning]",
-             "Transport errors should log at warning level. Got: #{log}"
+      assert log =~ "[error] AI extraction failed: :closed"
     end
 
-    test "API error responses (non-200) log at warning, not error" do
+    test "API error responses (non-200) log at error" do
       stub_anthropic(fn request ->
         {request, Req.Response.new(status: 500, body: %{"error" => "internal"})}
       end)
 
       log = capture_log(fn -> Books.search_ai("some book") end)
 
-      refute log =~ "[error]"
-      assert log =~ "[warning]"
+      assert log =~ "[error] AI extraction failed: HTTP 500"
     end
 
-    test "API 429 rate limit logs at warning, not error" do
+    test "API 429 rate limit logs at error" do
       stub_anthropic(fn request ->
         {request, Req.Response.new(status: 429, body: %{"error" => "rate_limited"})}
       end)
 
       log = capture_log(fn -> Books.search_ai("some book") end)
 
-      refute log =~ "[error]"
-      assert log =~ "[warning]"
+      assert log =~ "[error] AI extraction failed: HTTP 429"
     end
   end
 end
