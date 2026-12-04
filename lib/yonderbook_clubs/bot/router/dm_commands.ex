@@ -517,16 +517,9 @@ defmodule YonderbookClubs.Bot.Router.DMCommands do
         :ok
 
       {:error, reason} ->
-        {error_type, error_detail} =
-          case reason do
-            {:ai_http_error, status} -> {"ai_http_error", to_string(status)}
-            {:ai_transport_error, detail} -> {"ai_transport_error", inspect(detail)}
-            other -> {"other", inspect(other)}
-          end
-
         Sentry.capture_message("AI book search failed",
           extra: %{sender_uuid: sender_uuid, reason: inspect(reason)},
-          tags: %{ai_error_type: error_type, ai_error_detail: error_detail}
+          tags: %{ai_error_type: "other", ai_error_detail: inspect(reason)}
         )
 
         signal.send_message(

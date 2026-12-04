@@ -11,8 +11,6 @@ defmodule YonderbookClubs.Bot.Router.GroupCommands do
   alias YonderbookClubs.Readings
   alias YonderbookClubs.Suggestions
 
-  require Logger
-
   @schedule_with_author_regex ~r/^(.+)\s+by\s+(.+)\s+for\s+(.+)$/i
   @schedule_without_author_regex ~r/^(.+)\s+for\s+(.+)$/i
 
